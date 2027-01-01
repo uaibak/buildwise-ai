@@ -1,0 +1,18 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "BuildWise Mobile — Phone Preview (macOS window)",
+      "request": "launch",
+      "type": "dart",
+      "deviceId": "macos",
+      "args": ["--dart-define", "API_BASE_URL=http://127.0.0.1:8000"]
+    },
+    {
+      "name": "BuildWise Mobile — Connected iOS/Android device or emulator",
+      "request": "launch",
+      "type": "dart",
+      "args": ["--dart-define", "API_BASE_URL=http://127.0.0.1:8000"]
+    }
+  ]
+}

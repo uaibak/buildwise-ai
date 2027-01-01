@@ -1,0 +1,44 @@
+# Secrets / local env
+.env
+.env.local
+.env.*
+!.env.example
+backend/.env
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.db
+*.sqlite3
+
+# Logs
+*.log
+
+# Node / Next.js
+node_modules/
+.next/
+frontend/test-results/
+frontend/playwright-report/
+frontend/tsconfig.tsbuildinfo
+
+# Flutter / Dart
+mobile/.dart_tool/
+mobile/build/
+mobile/ios/Pods/
+mobile/macos/Pods/
+mobile/ios/.symlinks/
+mobile/macos/Flutter/ephemeral/
+mobile/ios/Flutter/ephemeral/
+mobile/ios/Flutter/Generated.xcconfig
+mobile/ios/Flutter/flutter_export_environment.sh
+mobile/macos/Flutter/Generated.xcconfig
+mobile/macos/Flutter/flutter_export_environment.sh
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
