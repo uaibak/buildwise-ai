@@ -42,3 +42,6 @@ mobile/macos/Flutter/Generated.xcconfig
 mobile/macos/Flutter/flutter_export_environment.sh
 mobile/.flutter-plugins
 mobile/.flutter-plugins-dependencies
+
+# Generated screenshots
+screenshots/

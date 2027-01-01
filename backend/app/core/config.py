@@ -80,6 +80,15 @@ class Settings(BaseSettings):
     managed_anthropic_api_key: str = Field(default="", alias="BUILDWISE_MANAGED_ANTHROPIC_API_KEY")
     managed_gemini_api_key: str = Field(default="", alias="BUILDWISE_MANAGED_GEMINI_API_KEY")
 
+    cors_origins: str = Field(
+        default=(
+            "http://localhost:3000,http://127.0.0.1:3000,"
+            "http://localhost:3001,http://127.0.0.1:3001,"
+            "http://localhost:3002,http://127.0.0.1:3002,"
+            "http://localhost,capacitor://localhost"
+        ),
+        alias="BUILDWISE_CORS_ORIGINS",
+    )
     log_level: str = Field(default="INFO", alias="LOG_LEVEL")
 
     @field_validator("encryption_key")

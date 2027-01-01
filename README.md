@@ -164,4 +164,4 @@ Coverage (73 backend + 6 Playwright E2E + 6 Flutter unit/widget tests) includes 
 
 ## Git
 
-`.env` and generated build artifacts are ignored (`.gitignore`). Commit `84870fd` contains the full Phase 1–4 + mobile implementation. Push with `git push -u origin main`.
+`.env`, generated build artifacts, and `screenshots/` are ignored (`.gitignore`). The initial commit contains the full Phase 1–4 + mobile implementation; follow-up commits add the README, VS Code launch configs, macOS keychain fix, and dev CORS support for the browser preview (`BUILDWISE_CORS_ORIGINS`). Push with `git push -u origin main`.
