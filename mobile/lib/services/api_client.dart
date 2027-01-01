@@ -36,14 +36,19 @@ class SecureTokenStorage implements TokenStorage {
   final FlutterSecureStorage _storage;
   static const _tokenKey = 'buildwise_access_token';
 
-  @override
-  Future<String?> read() => _storage.read(key: _tokenKey);
+  // Sandboxed macOS apps lack the data-protection keychain entitlement (-34018)
+  // unless the legacy keychain path is used explicitly.
+  static const _macOptions = MacOsOptions(useDataProtectionKeyChain: false);
 
   @override
-  Future<void> write(String value) => _storage.write(key: _tokenKey, value: value);
+  Future<String?> read() => _storage.read(key: _tokenKey, mOptions: _macOptions);
 
   @override
-  Future<void> delete() => _storage.delete(key: _tokenKey);
+  Future<void> write(String value) =>
+      _storage.write(key: _tokenKey, value: value, mOptions: _macOptions);
+
+  @override
+  Future<void> delete() => _storage.delete(key: _tokenKey, mOptions: _macOptions);
 }
 
 class ApiClient {
