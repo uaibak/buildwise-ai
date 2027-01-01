@@ -2,7 +2,7 @@
 
 AI-powered construction planning, estimation, and BOQ platform with a dual AI provider architecture (**BYOAI** + **BuildWise-Managed AI**) and a deterministic construction calculation engine.
 
-**Status: Phase 4 complete** — All four roadmap phases are implemented: dual-provider AI infrastructure (BYOAI + Managed AI), shared deterministic Pakistani construction intelligence, Redis-backed rate limiting/confirmations/health monitoring, and an accessible Next.js frontend with Playwright E2E tests.
+**Status: All 4 roadmap phases + normal-user mobile app complete** — dual-provider AI infrastructure (BYOAI + Managed AI), shared deterministic Pakistani construction intelligence, Redis-backed rate limiting/confirmations/health monitoring, an accessible Next.js web dashboard with Playwright E2E tests, and a Flutter mobile app for normal users (homeowners, contractors, estimators).
 
 ## Architecture
 
@@ -63,7 +63,7 @@ Frontend: `http://127.0.0.1:3000` — screens for onboarding, provider configura
 
 ### Mobile app (for normal users)
 
-`mobile/` is a Flutter app (iOS + Android) focused on homeowners, contractors, and estimators — **no provider keys, admin tools, or technical settings**. Bottom nav: Home, Ask AI, Estimate, Usage, Materials.
+`mobile/` is a Flutter app focused on homeowners, contractors, and estimators — **no provider keys, admin tools, or technical settings**. Bottom nav: Home, Ask AI, Estimate, Usage, Materials. Features: `flutter_secure_storage` JWT (with `sessionStorage` for web preview), SSE streaming assistant with `PRELIMINARY` badge and disclaimer, confirmation sheets for state-changing BOQ operations, normal-user project creation (`GET|POST /api/v1/projects`), and plain-language recovery messages with no automatic billing-mode switch.
 
 ```bash
 cd mobile
@@ -72,7 +72,13 @@ flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000
 flutter analyze && flutter test
 ```
 
-Uses `flutter_secure_storage` for the JWT, SSE streaming assistant with `PRELIMINARY` badge and disclaimer, confirmation sheets for state-changing BOQ operations, normal-user project creation (`GET|POST /api/v1/projects`), and friendly recovery messages without any automatic billing-mode switch. For Android emulator use `http://10.0.2.2:8000`; for a physical device use your machine's LAN IP.
+Platform notes:
+- **VS Code**: `mobile/.vscode/launch.json` provides two F5 configs — a native phone-sized macOS preview window (430×932) and a config for any connected iOS/Android device or emulator. Run the backend first.
+- **macOS phone preview**: `flutter run -d macos` opens a native (non-browser) phone-sized window. `macos/Runner/DebugProfile.entitlements` + `Info.plist` allow local HTTP networking; iOS deployment target is pinned to 15.0 (`ios/Podfile` post-install) and macOS to 12.0 (`macos/Podfile` post-install) for modern Xcode compatibility.
+- **Web preview**: `flutter run -d chrome --web-port=3001` renders the same Flutter UI in Chrome.
+- **Android emulator**: `http://10.0.2.2:8000`; **physical device**: your machine's LAN IP.
+
+Local dev sign-in account (seeded for QA): `smoke@example.com` / `SmokePass123!`.
 
 ### Environment Variables
 
@@ -104,6 +110,7 @@ Envelope: `{"data": ..., "meta": {"request_id": "..."}, "error": null | {code, m
 - Conversations: `GET /ai/conversations`, `GET /ai/conversations/{id}/messages`
 - Usage/quota: `GET /ai/usage`, `GET /ai/managed/quota`
 - Admin: `GET|PATCH /admin/ai/providers`, `POST /admin/ai/models/{id}/disable`, `GET /admin/ai/usage`, `GET /admin/ai/usage/summary`, `GET /admin/ai/quotas`, `GET /admin/ai/health`, `POST /admin/ai/models/{id}/health-check`, `POST /admin/ai/models/{id}/enable`
+- Projects: `GET|POST /projects` (tenant-scoped, `PROJECT_WRITE` required to create)
 - Construction (Phase 2): `GET /construction/tools`, `POST /construction/tools/{tool_name}`, `GET /construction/catalogue`, `GET|POST /construction/prices`, `GET /construction/projects/{id}/specifications`, `GET /construction/projects/{id}/boqs`, `GET /construction/projects/{id}/calculations`
 
 ## Tests
@@ -124,13 +131,22 @@ npm run build
 npm run test:e2e
 ```
 
-Coverage (72 backend + 6 Playwright E2E tests) includes unit (encryption, masking, redaction, mode resolution, quotas, capabilities, error normalization, unit conversions, deterministic quantity/BOQ/scenario/quotation calculations, specification versioning, pricing freshness, rate limiting, confirmation signatures, circuit breaker, cost projection), provider contract (same interface tests across OpenAI-compatible, Anthropic, Gemini), security (credential leakage, tenant isolation, SSRF, tool allowlist/confirmation, no silent mode switching, RBAC, confirmation gates, no fabricated prices, AI-outage calculator availability, rate limit 429/Retry-After, circuit-open blocking, quota reservation), integration (live Redis atomic operations), and regression (provider/mode independence and identical deterministic BOQ outputs under BYOAI vs Managed AI; secret-free records).
+Mobile checks:
+
+```bash
+cd mobile
+flutter analyze
+flutter test
+```
+
+Coverage (73 backend + 6 Playwright E2E + 6 Flutter unit/widget tests) includes unit (encryption, masking, redaction, mode resolution, quotas, capabilities, error normalization, unit conversions, deterministic quantity/BOQ/scenario/quotation calculations, specification versioning, pricing freshness, rate limiting, confirmation signatures, circuit breaker, cost projection), provider contract (same interface tests across OpenAI-compatible, Anthropic, Gemini), security (credential leakage, tenant isolation, SSRF, tool allowlist/confirmation, no silent mode switching, RBAC, confirmation gates, no fabricated prices, AI-outage calculator availability, rate limit 429/Retry-After, circuit-open blocking, quota reservation), integration (live Redis atomic operations), and regression (provider/mode independence and identical deterministic BOQ outputs under BYOAI vs Managed AI; secret-free records).
 
 ## Phase 2 Details & Limitations
 
 - **Shared engine**: `app/estimation/config.py` + `engine.py` versioned Pakistani conventions (`ENGINE_VERSION=bw-engine-pk-2.0.0`, `FORMULA_VERSION=pk-residential-2026.1`, `UNIT_REGISTRY_VERSION=units-pk-2026.1`): sq ft, sq m, sq yd, marla (272.25 sq ft), kanal (5445 sq ft); pure `Decimal` arithmetic with ROUND_HALF_UP; economy/standard/premium coefficients; labour trade split, equipment schedule, overhead/profit/contingency/GST rates; LOW/BASE/HIGH scenarios; deterministic quotation IDs.
 - **Pricing integrity**: Only `FRESH` verified regional price records (matching currency, within `MAX_PRICE_AGE_DAYS=90`, confidence >= `MIN_PRICE_CONFIDENCE=0.5`) enter authoritative material totals. Missing/stale/wrong-currency prices are excluded and explicitly reported in `pricing_complete`, `unavailable_items`, and `stale_items`; no fabrication or interpolation. Labour/equipment figures come from versioned planning schedules clearly labeled as assumptions, not live market quotes. Every BOQ and quotation carries `PRELIMINARY` classification and the non-certified disclaimer.
 - **Allowlisted tools (8)**: `get_project_details`, `get_material_catalogue`, `search_regional_prices`, `calculate_construction_quantities`, `generate_boq`, `compare_materials`, `calculate_budget_scenarios`, `generate_quotation`. Direct deterministic tool calls work even when all AI providers are unavailable. State-changing tools (`generate_boq`, `generate_quotation`) require explicit user confirmation (single-use, argument-bound token); AI-orchestrated tool calls surface a confirmation card and only execute after resubmission with `confirm_tools: true` and `confirmation_id`.
+
 ## Phase 3 Details & Limitations
 
 - **Redis-backed coordination**: `core/cache.py` implements a shared `KeyValueStore` with `RedisStore` (Lua scripts for atomic compare-and-pop and fixed-window INCR/EXPIRE) and `InMemoryStore` fallback when Redis is unavailable. `RateLimiter` enforces 30 req/min per org+user on `/ai/requests` and `/ai/requests/stream` (429 + `Retry-After`).
@@ -143,4 +159,9 @@ Coverage (72 backend + 6 Playwright E2E tests) includes unit (encryption, maskin
 - **Frontend (`frontend/`)**: Next.js 15 App Router + React 19 + TypeScript + Tailwind CSS v4. Pages: `/` (onboarding with explicit Managed vs BYOAI billing/credential explanation and consumer-subscription warning), `/providers` (provider/endpoint config, test, rotate, delete, masked hints only), `/settings` (mode/model/connection, explicit mode-switch confirmation), `/usage` (credits, progress, quotas, per-task history), `/assistant` (SSE streaming with active mode/provider indicator, `PRELIMINARY` badge + disclaimer, confirmation cards, deterministic tool panel), `/admin` (health/circuit state, health-check, enable/disable, usage summary, quotas). Auth token in `sessionStorage`; no provider key ever reaches browser code.
 - **E2E (`frontend/e2e/`)**: Playwright Chromium suite (6 tests) covering onboarding copy, provider key handling/masked hint, mode-switch confirmation, streaming + classification + deterministic tool, quota-exhaustion recovery without mode switch, and admin dashboard. `npm run typecheck`, `npm run build`, `npm run test:e2e` all pass.
 - **Streaming tools**: `StreamEvent` now supports `confirmation` and `tool_result` events so streamed tool calls enforce the same confirmation gate as non-streaming requests.
-- **Remaining**: external KMS requires injecting a real KMS client. No real market price data is bundled; populate `regional_price_records` with sourced, dated observations before relying on material totals. Production deployment needs TLS, a real KMS, and hardened JWT secret management.
+- **Mobile details (`mobile/`)**: Flutter app targeting iOS, Android, macOS (phone-sized preview), and web (browser preview). `TokenStorage` uses `flutter_secure_storage` on native and `sessionStorage` on web. All screens use the same `/api/v1` backend and share the same deterministic construction engine; no credentials or admin controls are present. VS Code F5 launch configs live in `mobile/.vscode/launch.json`. `flutter analyze` and `flutter test` (6 tests) pass.
+- **Remaining / production notes**: external KMS requires injecting a real KMS client. No real market price data is bundled; populate `regional_price_records` with sourced, dated observations before relying on material totals. Production deployment needs TLS, a real KMS, hardened JWT secret management, and device/emulator testing on iOS/Android (the current environment lacks `Simulator.app` and Android AVDs, so QA used the native macOS phone preview and Chrome web preview).
+
+## Git
+
+`.env` and generated build artifacts are ignored (`.gitignore`). Commit `84870fd` contains the full Phase 1–4 + mobile implementation. Push with `git push -u origin main`.
